@@ -1,0 +1,23 @@
+
+# ROS 2 / Colcon
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.pyc
+
+# VS Code
+.vscode/
+
+# Temporary files
+*.log
+*.swp
+
+# Local environment / secrets
+.env
+
+# ROS bag recordings
+*.db3
+*.mcap
