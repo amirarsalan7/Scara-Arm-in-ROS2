@@ -1,15 +1,13 @@
+"""PoE FK for revised SCARA; coordinates relative to joint1-centered base_link."""
 
 import numpy as np
 import modern_robotics as mr
 
+L1 = 0.40
+L2 = 0.35
+H0 = -0.06  # tool_link origin relative to joint1 at q3=0, NOT world z
+BASE_Z_WORLD = 0.20
 
-# Robot parameters, in meters
-L1 = 0.30
-L2 = 0.25
-H0 = 0.14
-
-
-# Home configuration: T_base_tool at q = 0
 M = np.array([
     [1.0, 0.0, 0.0, L1 + L2],
     [0.0, 1.0, 0.0, 0.0],
@@ -17,8 +15,7 @@ M = np.array([
     [0.0, 0.0, 0.0, 1.0],
 ])
 
-
-# Space screw axes; each column represents a joint
+# Modern Robotics twist convention: [wx, wy, wz, vx, vy, vz].
 S_LIST = np.array([
     [0.0, 0.0, 0.0, 0.0],
     [0.0, 0.0, 0.0, 0.0],
@@ -30,26 +27,15 @@ S_LIST = np.array([
 
 
 def forward_kinematics(q):
-    """
-    Calculate T_base_tool using the PoE formula.
-
-    q = [q1, q2, q3, q4]
-    Revolute joints: radians
-    Prismatic joint: meters
-    """
+    """Return 4x4 T_base_link_tool_link; angles in radians, q3 in meters."""
     q = np.asarray(q, dtype=float)
-
-    if q.shape != (4,):
-        raise ValueError("Expected four joint values.")
-
+    if q.shape != (4,) or not np.isfinite(q).all():
+        raise ValueError('Expected four finite joint values')
     return mr.FKinSpace(M, S_LIST, q)
 
 
 def pose_from_transform(T):
-    """
-    Extract x, y, z and yaw from a homogeneous matrix.
-    """
+    """Return [x, y, z, yaw] relative to base_link."""
     x, y, z = T[:3, 3]
     yaw = np.arctan2(T[1, 0], T[0, 0])
-
     return np.array([x, y, z, yaw])

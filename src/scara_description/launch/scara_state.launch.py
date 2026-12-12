@@ -12,8 +12,7 @@ def generate_launch_description():
         / "scara_ws/src/scara_description/urdf/scara.urdf"
     )
 
-    robot_description = urdf_file.read_text(encoding="utf-8")
-
+    robot_description = urdf_file.read_text(encoding="utf-8").lstrip()
     return LaunchDescription([
         Node(
             package="robot_state_publisher",

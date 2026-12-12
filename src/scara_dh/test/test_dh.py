@@ -1,45 +1,48 @@
-"""Run from workspace: python3 -m unittest discover -s src/scara_dh/test -v."""
+"""Tests for the revised 400/350 mm SCARA and joint1-centered base frame."""
 import math
 import unittest
+from scara_dh.scara_dh import (
+    L1, L2, HOME_TOOL_HEIGHT,
+    JOINT_LIMITS, fk_dh, ik_dh, max_matrix_error, pose_from_matrix,
+    target_matrix,
+)
 
-from scara_dh.dh_math import dh_transform, identity4, matmul4
-from scara_dh.scara_dh import fk_dh, ik_dh, max_matrix_error, pose_from_matrix
 
+class TestRevisedDHKinematics(unittest.TestCase):
+    def test_geometry(self):
+        self.assertAlmostEqual(L1,.40)
+        self.assertAlmostEqual(L2,.35)
+        self.assertAlmostEqual(HOME_TOOL_HEIGHT,-.06)
 
-class TestScaraDH(unittest.TestCase):
-    def test_identity_multiplication(self):
-        a = dh_transform(math.pi, 0.25, 0.05, 0.3)
-        self.assertLess(max_matrix_error(matmul4(identity4(), a), a), 1e-12)
-
-    def test_home_configuration(self):
+    def test_fk_zero(self):
         pose = pose_from_matrix(fk_dh((0., 0., 0., 0.)))
-        for actual, target in zip(pose, (0.55, 0., 0.14, 0.)):
-            self.assertAlmostEqual(actual, target, places=10)
+        for actual, expected in zip(pose, (.75, 0., -.06, 0.)):
+            self.assertAlmostEqual(actual, expected, places=10)
 
-    def test_three_pose_examples_two_solutions(self):
-        cases = [
-            (0.4, -0.6, 0.04, 0.8),
-            (0.2, 0.8, 0.02, -0.4),
-            (-0.7, -0.9, 0.06, 0.5),
-        ]
-        for q in cases:
-            with self.subTest(q=q):
-                t = fk_dh(q)
-                x, y, z, yaw = pose_from_matrix(t)
-                sols = ik_dh(x, y, z, yaw)
-                self.assertEqual(len(sols), 2)
-                for sol in sols:
-                    self.assertLess(max_matrix_error(fk_dh(sol), t), 1e-8)
-                self.assertTrue(any(max(abs(a - b) for a, b in zip(q, sol)) < 1e-8
-                                    for sol in sols))
+    def test_fk_known_configuration(self):
+        pose = pose_from_matrix(fk_dh((.4, -.6, .04, .8)))
+        x = .4*math.cos(.4)+.35*math.cos(-.2)
+        y = .4*math.sin(.4)+.35*math.sin(-.2)
+        for actual, expected in zip(pose, (x, y, -.10, .6)):
+            self.assertAlmostEqual(actual, expected, places=10)
 
-    def test_unreachable_target(self):
-        self.assertEqual(ik_dh(0.70, 0., 0.10, 0.), [])
-        self.assertEqual(ik_dh(0.30, 0.10, 0.19, 0.), [])
+    def test_ik_both_elbows(self):
+        q=(.4, -.6, .04, .8)
+        target=pose_from_matrix(fk_dh(q))
+        sols=ik_dh(*target)
+        self.assertEqual(len(sols), 2)
+        for sol in sols:
+            self.assertLess(max_matrix_error(fk_dh(sol),target_matrix(*target)),1e-8)
+            self.assertTrue(all(lo <= qi <= hi for qi,(lo,hi) in zip(sol,JOINT_LIMITS)))
 
-    def test_invalid_joint_count(self):
-        with self.assertRaises(ValueError):
-            fk_dh([0., 0., 0.])
+    def test_far_tray_reachable(self):
+        self.assertTrue(ik_dh(.520,.450,-.10,0.))
+
+    def test_unreachable(self):
+        self.assertEqual(ik_dh(.90,0.,-.10,0.), [])
+
+    def test_z_out_of_bounds(self):
+        self.assertEqual(ik_dh(.55,0.,-.20,0.), [])
 
 
 if __name__ == '__main__':

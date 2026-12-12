@@ -21,3 +21,9 @@ __pycache__/
 # ROS bag recordings
 *.db3
 *.mcap
+
+# Python virtual environment
+.venv/
+
+# Python virtual environment
+.venv/
