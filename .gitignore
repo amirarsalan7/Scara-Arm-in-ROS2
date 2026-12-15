@@ -27,3 +27,10 @@ __pycache__/
 
 # Python virtual environment
 .venv/
+
+
+*.ipynb
+
+*.bak
+
+*.backup

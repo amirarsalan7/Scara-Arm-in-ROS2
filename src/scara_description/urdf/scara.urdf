@@ -225,6 +225,9 @@
     <limit lower="0.0" upper="0.015" effort="10" velocity="0.05" />
     <dynamics damping="1.0" friction="0.05" />
   </joint>
+
+
+  
   <ros2_control name="GazeboSimSystem" type="system">
     <hardware>
       <plugin>gz_ros2_control/GazeboSimSystem</plugin>
